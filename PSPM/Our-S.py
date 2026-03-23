@@ -142,22 +142,48 @@ class StringMatch:
 
         return resultShare
 
+    # def batch_bidirectional_match(self, textShare):
+    #     m0_list = []
+    #     m1_list = []
+    #     n = len(textShare[0])
+    #     num_blocks = math.ceil(n / self.batch_size)
+    #     for block_idx in range(num_blocks):
+    #         start = block_idx * self.batch_size
+    #         Mi = self.bidirectional_match(textShare, start)
+    #         m0_list.append(np.array(Mi[0]))  # 转换为 NumPy 数组
+    #         m1_list.append(np.array(Mi[1]))
+    #     M = (np.concatenate(m0_list).tolist(), np.concatenate(m1_list).tolist())
+    #
+    #     converted = [np.array(sublist, dtype=int).tolist() for sublist in M]
+    #     result = (converted[0], converted[1])
+    #
+    #     return result
+
     def batch_bidirectional_match(self, textShare):
         m0_list = []
         m1_list = []
+
         n = len(textShare[0])
         num_blocks = math.ceil(n / self.batch_size)
+
         for block_idx in range(num_blocks):
             start = block_idx * self.batch_size
-            Mi, match_time = self.bidirectional_match(textShare, start)
-            m0_list.append(np.array(Mi[0]))  # 转换为 NumPy 数组
-            m1_list.append(np.array(Mi[1]))
-        M = (np.concatenate(m0_list).tolist(), np.concatenate(m1_list).tolist())
+            Mi = self.bidirectional_match(textShare, start)
 
-        converted = [np.array(sublist, dtype=int).tolist() for sublist in M]
-        result = (converted[0], converted[1])
+            if not Mi or len(Mi) < 2:
+                continue
 
-        return result
+            m0, m1 = Mi
+
+            if m0:
+                m0_list.append(np.array(m0, dtype=int))
+            if m1:
+                m1_list.append(np.array(m1, dtype=int))
+
+        result_m0 = np.concatenate(m0_list).tolist() if m0_list else []
+        result_m1 = np.concatenate(m1_list).tolist() if m1_list else []
+
+        return result_m0, result_m1
 
 
 def generate_random_text_and_pattern(text_length=10000, pattern_length=5):
@@ -183,6 +209,7 @@ def test(modulus):
     resultShare = sm.batch_bidirectional_match(text_share)
     bidirectional = [(a + b) % modulus for a, b in zip(resultShare[0], resultShare[1])]
 
+    print(bidirectional)
     return bidirectional
 
 
